@@ -112,11 +112,12 @@
     </main>
 
     <nav class="bottom-nav">
-      <button class="nav-item active"><span>◉</span><small>LIVE</small></button>
-      <button class="nav-item"><span>◇</span><small>UNIT</small></button>
-      <button class="nav-item"><span>△</span><small>MISSION</small></button>
-      <button class="nav-item"><span>□</span><small>MENU</small></button>
+      <button class="nav-item active" data-page="home"><span>◉</span><small>LIVE</small></button>
+      <button class="nav-item" data-page="unit"><span>◇</span><small>UNIT</small></button>
+      <button class="nav-item" data-page="mission"><span>△</span><small>MISSION</small></button>
+      <button class="nav-item" data-page="menu"><span>□</span><small>MENU</small></button>
     </nav>
+    <main id="sectionScreen" class="section-screen" aria-live="polite"></main>
   </div>
   <script src="app.js"></script>
 </body>

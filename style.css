@@ -112,6 +112,28 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .nav-item { border: 0; background: none; color: #7d86ad; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
 .nav-item span { font-size: 17px; } .nav-item small { font-size: 8px; letter-spacing: 1px; }
 .nav-item.active { color: #fff; background: linear-gradient(180deg, transparent, rgba(57,214,245,.12)); }
+.section-screen { position:absolute; z-index:18; inset:68px 0 68px; display:none; overflow:auto; padding:24px 18px; background:radial-gradient(circle at 85% 4%,rgba(49,191,225,.16),transparent 30%),linear-gradient(160deg,#11183a,#080b20 72%); }
+.section-screen.active { display:block; }
+.section-title { margin:4px 0 20px; font-size:24px; letter-spacing:.08em; }
+.section-kicker { color:var(--cyan); font-size:9px; letter-spacing:3px; margin:0 0 5px; }
+.profile-card,.unit-card,.mission-card,.settings-card { border:1px solid rgba(108,210,239,.22); background:linear-gradient(120deg,rgba(26,37,83,.92),rgba(12,17,45,.92)); padding:16px; margin-bottom:12px; }
+.profile-card { display:flex; align-items:center; gap:14px; }
+.avatar { width:54px;height:54px; flex:none; display:grid;place-items:center; border-radius:50%;border:1px solid var(--cyan);background:radial-gradient(circle,#4ed8ef,#172953 70%);font-size:23px; }
+.profile-copy { flex:1; }.profile-copy strong { display:block;font-size:17px; }.profile-copy span,.card-caption { color:#91a0c8;font-size:10px; }
+.stat-pills { display:flex;gap:8px;margin:12px 0 18px; }.stat-pill { flex:1;padding:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);text-align:center; }.stat-pill span,.stat-pill strong { display:block; }.stat-pill span {color:#91a0c8;font-size:8px;letter-spacing:1px}.stat-pill strong{margin-top:4px;font-size:15px}
+.unit-card { display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:12px; }.unit-card.selected { border-color:var(--cyan);box-shadow:0 0 18px rgba(56,217,245,.1); }
+.unit-portrait { width:52px;height:66px;display:grid;place-items:center;background:linear-gradient(140deg,#e8edff,#68d9ef 48%,#373d8e 49%);color:#18254d;font-size:22px;font-weight:900;clip-path:polygon(15% 0,85% 0,100% 100%,0 100%); }
+.unit-copy strong {display:block;font-size:14px}.unit-copy small {color:#91a0c8;font-size:9px}.unit-stats {font-size:9px;color:#b8c5e8;line-height:1.8}
+.action-button,.claim-button,.setting-button { min-height:38px;padding:0 14px;border:1px solid rgba(56,217,245,.7);background:linear-gradient(90deg,rgba(31,117,145,.7),rgba(46,212,237,.45));font-size:11px;font-weight:800;letter-spacing:.08em; }
+.action-button:disabled,.claim-button:disabled {opacity:.45;cursor:default}
+.mission-card { display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px; }.mission-card h3 {margin:0 0 5px;font-size:14px}.mission-card p {margin:0 0 9px;color:#91a0c8;font-size:10px}
+.mission-progress {height:5px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}.mission-progress i {display:block;height:100%;background:linear-gradient(90deg,var(--cyan),#79f5db)}
+.mission-reward {grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;color:#ffd96a;font-size:10px}
+.settings-row { display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:12px; }.settings-row:last-child{border-bottom:0}
+.toggle-button {min-width:72px;height:34px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);font-size:10px}.toggle-button.on {border-color:var(--cyan);color:var(--cyan);background:rgba(56,217,245,.1)}
+.volume-control {width:46%;accent-color:var(--cyan)}
+.toast {position:fixed;z-index:60;left:50%;bottom:82px;transform:translate(-50%,20px);padding:10px 16px;border:1px solid rgba(56,217,245,.5);background:#10183a;color:#fff;font-size:11px;opacity:0;pointer-events:none;transition:.2s}
+.toast.show {opacity:1;transform:translate(-50%,0)}
 .game-screen { background: radial-gradient(circle at 50% 38%, #26386c 0, #11183b 38%, #070919 72%); }
 .game-hud { position: absolute; z-index: 12; top: 0; left: 0; right: 0; height: 94px; display: grid; grid-template-columns: 1fr 1.2fr 1fr; align-items: end; padding: 16px 18px 12px; background: linear-gradient(180deg, rgba(6,8,27,.95), rgba(6,8,27,.55), transparent); }
 .hud-left,.hud-right { display:flex; flex-direction:column; } .hud-right { text-align:right; }
