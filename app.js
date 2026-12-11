@@ -32,13 +32,13 @@ const missionProgress = { clear: 0, hits: 0, training: 0 };
 const claimedMissions = new Set();
 let activePage = 'home';
 let toastTimer;
-const audioVersion = 'pcm-20261211';
-const bgmAudio = new Audio(`assets/bgm-16bit.wav?v=${audioVersion}`);
+const audioVersion = 'pcm24-20261211';
+const bgmAudio = new Audio(`assets/bgm-24bit.wav?v=${audioVersion}`);
 const soundEffects = {
-  tap: new Audio(`assets/se-tap-16bit.wav?v=${audioVersion}`),
-  hit: new Audio(`assets/se-hit-16bit.wav?v=${audioVersion}`),
-  miss: new Audio(`assets/se-miss-16bit.wav?v=${audioVersion}`),
-  clear: new Audio(`assets/se-clear-16bit.wav?v=${audioVersion}`)
+  tap: new Audio(`assets/se-tap-24bit.wav?v=${audioVersion}`),
+  hit: new Audio(`assets/se-hit-24bit.wav?v=${audioVersion}`),
+  miss: new Audio(`assets/se-miss-24bit.wav?v=${audioVersion}`),
+  clear: new Audio(`assets/se-clear-24bit.wav?v=${audioVersion}`)
 };
 
 bgmAudio.loop = true;
@@ -351,7 +351,7 @@ function renderMenu() {
       <div class="settings-row"><span>ユニット編成</span><button class="setting-button" data-open="unit">開く</button></div>
       <div class="settings-row"><span>ミッション</span><button class="setting-button" data-open="mission">開く</button></div>
     </section>
-    <p class="card-caption">オリジナルの16bit PCM音源を使用しています。再生はPLAYタップ時に開始します。</p>`;
+    <p class="card-caption">オリジナルの24bit / 44.1kHz PCM音源を使用しています。</p>`;
   sectionScreen.querySelectorAll('[data-setting="bgm"], [data-setting="se"]').forEach(button => button.addEventListener('click', () => {
     if (button.dataset.setting === 'bgm') {
       bgmEnabled = !bgmEnabled;
