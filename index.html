@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#090d24">
+  <title>RESONANT // SONG OF LIGHT</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <button class="icon-button" id="backButton" aria-label="戻る">‹</button>
+      <div class="brand"><span>RESONANT</span><small>SONG OF LIGHT</small></div>
+      <button class="icon-button" id="soundButton" aria-label="サウンド">♪</button>
+    </header>
+
+    <main id="homeScreen" class="screen active">
+      <section class="hero">
+        <div class="hero-grid"></div>
+        <div class="hero-orbit orbit-a"></div>
+        <div class="hero-orbit orbit-b"></div>
+        <div class="character">
+          <div class="cape"></div>
+          <div class="hair-back"></div>
+          <div class="head">
+            <div class="bang bang-left"></div>
+            <div class="bang bang-right"></div>
+            <div class="eye eye-left"></div>
+            <div class="eye eye-right"></div>
+          </div>
+          <div class="body"><div class="core"></div></div>
+          <div class="arm arm-left"></div>
+          <div class="arm arm-right"></div>
+        </div>
+        <div class="hero-copy">
+          <p class="eyebrow">PHASE // 01</p>
+          <h1>未来へ響け、<br><em>光の旋律。</em></h1>
+        </div>
+      </section>
+
+      <section class="song-panel">
+        <div class="section-heading">
+          <div><span class="heading-index">01</span><h2>ライブステージ</h2></div>
+          <span class="live-status"><i></i> LIVE</span>
+        </div>
+
+        <div class="song-card">
+          <div class="cover" aria-hidden="true">
+            <div class="cover-ring"></div>
+            <div class="cover-star">✦</div>
+          </div>
+          <div class="song-info">
+            <p>ORIGINAL TRACK</p>
+            <h3>蒼天クロニクル</h3>
+            <div class="difficulty">
+              <span>HARD</span>
+              <strong>9</strong>
+              <div class="difficulty-bars"><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+          </div>
+          <button id="playButton" class="play-button" aria-label="プレイ">
+            <span>PLAY</span><b>▶</b>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <main id="gameScreen" class="screen game-screen">
+      <div class="game-hud">
+        <div class="hud-left">
+          <span>SCORE</span>
+          <strong id="score">000000</strong>
+        </div>
+        <div class="hud-center">
+          <span id="judgement">READY</span>
+          <strong id="combo">0 <small>COMBO</small></strong>
+        </div>
+        <div class="hud-right">
+          <span>TIME</span>
+          <strong id="timer">01:12</strong>
+        </div>
+      </div>
+
+      <div class="progress-track"><div id="progress"></div></div>
+      <div class="stage">
+        <div class="lane-glow glow-left"></div>
+        <div class="lane-glow glow-right"></div>
+        <div class="lanes" id="lanes">
+          <div class="lane" data-lane="0"><div class="lane-line"></div><div class="hit-zone"></div></div>
+          <div class="lane" data-lane="1"><div class="lane-line"></div><div class="hit-zone"></div></div>
+          <div class="lane" data-lane="2"><div class="lane-line"></div><div class="hit-zone"></div></div>
+          <div class="lane" data-lane="3"><div class="lane-line"></div><div class="hit-zone"></div></div>
+        </div>
+        <canvas id="effects"></canvas>
+      </div>
+
+      <div class="result" id="result">
+        <div class="result-card">
+          <p>STAGE CLEAR</p>
+          <h2>蒼天クロニクル</h2>
+          <div class="rank">S</div>
+          <div class="result-stats">
+            <div><span>SCORE</span><strong id="resultScore">0</strong></div>
+            <div><span>MAX COMBO</span><strong id="maxCombo">0</strong></div>
+          </div>
+          <button id="retryButton">もう一度</button>
+          <button id="homeButton" class="secondary">ホームへ</button>
+        </div>
+      </div>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active"><span>◉</span><small>LIVE</small></button>
+      <button class="nav-item"><span>◇</span><small>UNIT</small></button>
+      <button class="nav-item"><span>△</span><small>MISSION</small></button>
+      <button class="nav-item"><span>□</span><small>MENU</small></button>
+    </nav>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
