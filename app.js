@@ -24,12 +24,7 @@ let startTime = 0;
 let duration = 72000;
 let bgmEnabled = true;
 let seEnabled = true;
-let masterVolume = 0.8;
-let audioCtx = null;
-let masterGain = null;
-let bgmTimer = null;
-let nextMusicTime = 0;
-let musicStep = 0;
+let masterVolume = 1;
 let gems = 120;
 let selectedUnit = 'luka';
 const unitLevels = { luka: 1, noa: 1 };
@@ -37,7 +32,20 @@ const missionProgress = { clear: 0, hits: 0, training: 0 };
 const claimedMissions = new Set();
 let activePage = 'home';
 let toastTimer;
-let resumeAudioPromise = null;
+const audioVersion = 'pcm-20261211';
+const bgmAudio = new Audio(`assets/bgm-16bit.wav?v=${audioVersion}`);
+const soundEffects = {
+  tap: new Audio(`assets/se-tap-16bit.wav?v=${audioVersion}`),
+  hit: new Audio(`assets/se-hit-16bit.wav?v=${audioVersion}`),
+  miss: new Audio(`assets/se-miss-16bit.wav?v=${audioVersion}`),
+  clear: new Audio(`assets/se-clear-16bit.wav?v=${audioVersion}`)
+};
+
+bgmAudio.loop = true;
+bgmAudio.preload = 'auto';
+bgmAudio.playsInline = true;
+Object.values(soundEffects).forEach(audio => { audio.preload = 'auto'; });
+setAudioVolume();
 
 function showScreen(screen) {
   homeScreen.classList.toggle('active', screen === 'home');
@@ -72,10 +80,11 @@ function makeNotes() {
   });
 }
 
-async function startGame() {
+function startGame() {
   result.classList.remove('show');
   showScreen('game');
   stopMusic();
+  if (bgmEnabled) startMusic();
   makeNotes();
   score = 0; combo = 0; maxCombo = 0;
   particles = [];
@@ -85,128 +94,40 @@ async function startGame() {
   timerEl.textContent = '01:12';
   progressEl.style.width = '0%';
   resizeCanvas();
-  const soundReady = await initAudio();
   running = true;
   startTime = performance.now();
-  if (bgmEnabled && soundReady) {
-    musicStep = 0;
-    nextMusicTime = audioCtx.currentTime + 0.05;
-    tone(659.25, 0.18, 'sine', 0.18);
-    scheduleMusic();
-    bgmTimer = window.setInterval(scheduleMusic, 25);
-  }
   requestAnimationFrame(loop);
 }
 
-async function initAudio() {
-  if (!audioCtx) {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) {
-      showToast('このブラウザはWeb Audioに対応していません');
-      return false;
-    }
-    audioCtx = new AudioContext();
-    masterGain = audioCtx.createGain();
-    masterGain.gain.value = 0;
-    masterGain.gain.setTargetAtTime(masterVolume, audioCtx.currentTime, 0.06);
-    masterGain.connect(audioCtx.destination);
-  }
-  if (audioCtx.state !== 'running') {
-    if (!resumeAudioPromise) {
-      resumeAudioPromise = audioCtx.resume().finally(() => { resumeAudioPromise = null; });
-    }
-    try {
-      await resumeAudioPromise;
-    } catch (error) {
-      console.error('Unable to resume audio playback:', error);
-      showToast('音声を開始できませんでした。もう一度タップしてください');
-      return false;
-    }
-  }
-  if (audioCtx.state !== 'running') {
-    showToast('音声を再生できません。画面をタップしてもう一度お試しください');
-    return false;
-  }
-  return true;
+function setAudioVolume() {
+  bgmAudio.volume = masterVolume;
+  Object.values(soundEffects).forEach(audio => { audio.volume = masterVolume; });
 }
 
-function tone(freq, length = 0.1, type = 'sine', volume = 0.12) {
-  if (!seEnabled || !audioCtx || audioCtx.state !== 'running') return;
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = type;
-  osc.frequency.value = freq;
-  const now = audioCtx.currentTime;
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.linearRampToValueAtTime(volume, now + 0.008);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + length);
-  osc.connect(gain); gain.connect(masterGain);
-  osc.start(now); osc.stop(now + length + 0.01);
+function reportPlaybackFailure(error) {
+  console.error('Audio playback failed:', error);
+  showToast('音声を再生できません。端末の消音・音量設定をご確認ください');
 }
 
-function playScheduledTone(freq, time, length, volume, type = 'sine') {
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, time);
-  gain.gain.setValueAtTime(0.0001, time);
-  gain.gain.linearRampToValueAtTime(volume, time + 0.018);
-  gain.gain.exponentialRampToValueAtTime(0.0001, time + length);
-  osc.connect(gain);
-  gain.connect(masterGain);
-  osc.start(time);
-  osc.stop(time + length + 0.02);
+function playSe(name) {
+  if (!seEnabled) return;
+  const audio = soundEffects[name];
+  if (!audio) return;
+  audio.currentTime = 0;
+  const playback = audio.play();
+  if (playback) playback.catch(reportPlaybackFailure);
 }
 
-function scheduleMusic() {
-  if (!running || !bgmEnabled || !audioCtx) return;
-  const beat = 60 / 112;
-  const stepDuration = beat / 2;
-  const chordRoots = [196, 146.83, 164.81, 130.81];
-  const chordTones = [
-    [196, 246.94, 293.66],
-    [146.83, 185, 220],
-    [164.81, 196, 246.94],
-    [130.81, 164.81, 196]
-  ];
-  const melody = [392, 493.88, 587.33, 493.88, 440, 392, 329.63, 392, 493.88, 587.33, 659.25, 587.33, 493.88, 440, 392, 329.63];
-  const horizon = audioCtx.currentTime + 0.12;
-  while (nextMusicTime < horizon) {
-    const step = musicStep % 64;
-    const bar = Math.floor(step / 8) % chordRoots.length;
-    if (step % 8 === 0) {
-      chordTones[bar].forEach((freq, index) => {
-        playScheduledTone(freq, nextMusicTime, beat * 3.7, index === 0 ? 0.065 : 0.045, 'sine');
-      });
-    }
-    if (step % 2 === 0) {
-      playScheduledTone(chordRoots[bar] / 2, nextMusicTime, beat * 0.8, 0.2, 'triangle');
-    }
-    if (step % 4 === 2 || step % 8 === 6) {
-      const pitch = melody[Math.floor(step / 2) % melody.length];
-      playScheduledTone(pitch, nextMusicTime, beat * 0.42, 0.12, 'triangle');
-    }
-    if (step % 4 === 0) {
-      playScheduledTone(900, nextMusicTime, 0.035, 0.045, 'square');
-    }
-    musicStep++;
-    nextMusicTime += stepDuration;
-  }
-}
-
-async function startMusic() {
-  if (!await initAudio()) return;
-  if (!running || !bgmEnabled) return;
-  stopMusic();
-  musicStep = 0;
-  nextMusicTime = audioCtx.currentTime + 0.05;
-  scheduleMusic();
-  bgmTimer = window.setInterval(scheduleMusic, 25);
+function startMusic() {
+  if (!bgmEnabled) return;
+  bgmAudio.currentTime = 0;
+  const playback = bgmAudio.play();
+  if (playback) playback.catch(reportPlaybackFailure);
 }
 
 function stopMusic() {
-  if (bgmTimer !== null) window.clearInterval(bgmTimer);
-  bgmTimer = null;
+  bgmAudio.pause();
+  bgmAudio.currentTime = 0;
 }
 
 function loop(now) {
@@ -252,7 +173,7 @@ function loop(now) {
 
 function hitLane(lane) {
   if (!running) return;
-  tone(300 + lane * 70, 0.045, 'triangle', 0.055);
+  playSe('tap');
   const elapsed = performance.now() - startTime;
   let hitNote = null;
   let smallest = Infinity;
@@ -279,12 +200,13 @@ function hitLane(lane) {
     scoreEl.textContent = String(score).padStart(6, '0');
     comboEl.innerHTML = `${combo} <small>COMBO</small>`;
     burst(lane, perfect ? '#53e7ff' : '#ffd96a');
-    tone(perfect ? 660 + lane * 70 : 440 + lane * 50, 0.11, 'sine', 0.14);
+    playSe('hit');
   } else {
     combo = 0;
     comboEl.innerHTML = '0 <small>COMBO</small>';
     judgementEl.textContent = 'MISS';
     judgementEl.className = '';
+    playSe('miss');
   }
 }
 
@@ -322,9 +244,7 @@ function endGame() {
   document.getElementById('resultScore').textContent = score.toLocaleString();
   document.getElementById('maxCombo').textContent = maxCombo;
   result.classList.add('show');
-  [523.25, 659.25, 783.99].forEach((frequency, index) => {
-    setTimeout(() => tone(frequency, 0.36, 'sine', 0.14), index * 110);
-  });
+  playSe('clear');
 }
 
 function showToast(message) {
@@ -425,25 +345,31 @@ function renderMenu() {
       <div class="settings-row"><span>バックグラウンド音楽</span><button class="toggle-button ${bgmEnabled ? 'on' : ''}" data-setting="bgm">${bgmEnabled ? 'ON' : 'OFF'}</button></div>
       <div class="settings-row"><span>効果音</span><button class="toggle-button ${seEnabled ? 'on' : ''}" data-setting="se">${seEnabled ? 'ON' : 'OFF'}</button></div>
       <label class="settings-row"><span>音量</span><input class="volume-control" data-setting="volume" type="range" min="0" max="100" value="${Math.round(masterVolume * 100)}"></label>
+      <div class="settings-row"><span>音声テスト</span><button class="setting-button" data-test-audio>再生</button></div>
     </section>
     <section class="settings-card">
       <div class="settings-row"><span>ユニット編成</span><button class="setting-button" data-open="unit">開く</button></div>
       <div class="settings-row"><span>ミッション</span><button class="setting-button" data-open="mission">開く</button></div>
     </section>
-    <p class="card-caption">音楽はオリジナルのシンセサウンドをWeb Audioで生成します。</p>`;
+    <p class="card-caption">オリジナルの16bit PCM音源を使用しています。再生はPLAYタップ時に開始します。</p>`;
   sectionScreen.querySelectorAll('[data-setting="bgm"], [data-setting="se"]').forEach(button => button.addEventListener('click', () => {
     if (button.dataset.setting === 'bgm') {
       bgmEnabled = !bgmEnabled;
       if (running) bgmEnabled ? startMusic() : stopMusic();
     } else {
       seEnabled = !seEnabled;
-      if (seEnabled) tone(659.25, 0.09, 'sine', 0.035);
+      if (seEnabled) playSe('hit');
     }
     renderMenu();
   }));
   sectionScreen.querySelector('[data-setting="volume"]').addEventListener('input', event => {
     masterVolume = Number(event.target.value) / 100;
-    if (masterGain) masterGain.gain.setTargetAtTime(masterVolume, audioCtx.currentTime, 0.04);
+    setAudioVolume();
+  });
+  sectionScreen.querySelector('[data-test-audio]').addEventListener('click', () => {
+    if (bgmEnabled) startMusic();
+    if (seEnabled) playSe('hit');
+    if (!bgmEnabled && !seEnabled) showToast('MENUでBGMと効果音をONにしてください');
   });
   sectionScreen.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => renderPage(button.dataset.open)));
 }
