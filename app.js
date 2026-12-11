@@ -24,7 +24,7 @@ let startTime = 0;
 let duration = 72000;
 let bgmEnabled = true;
 let seEnabled = true;
-let masterVolume = 0.55;
+let masterVolume = 0.8;
 let audioCtx = null;
 let masterGain = null;
 let bgmTimer = null;
@@ -37,6 +37,7 @@ const missionProgress = { clear: 0, hits: 0, training: 0 };
 const claimedMissions = new Set();
 let activePage = 'home';
 let toastTimer;
+let resumeAudioPromise = null;
 
 function showScreen(screen) {
   homeScreen.classList.toggle('active', screen === 'home');
@@ -71,7 +72,7 @@ function makeNotes() {
   });
 }
 
-function startGame() {
+async function startGame() {
   result.classList.remove('show');
   showScreen('game');
   stopMusic();
@@ -84,13 +85,20 @@ function startGame() {
   timerEl.textContent = '01:12';
   progressEl.style.width = '0%';
   resizeCanvas();
+  const soundReady = await initAudio();
   running = true;
   startTime = performance.now();
-  if (bgmEnabled) startMusic();
+  if (bgmEnabled && soundReady) {
+    musicStep = 0;
+    nextMusicTime = audioCtx.currentTime + 0.05;
+    tone(659.25, 0.18, 'sine', 0.18);
+    scheduleMusic();
+    bgmTimer = window.setInterval(scheduleMusic, 25);
+  }
   requestAnimationFrame(loop);
 }
 
-function initAudio() {
+async function initAudio() {
   if (!audioCtx) {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) {
@@ -99,23 +107,41 @@ function initAudio() {
     }
     audioCtx = new AudioContext();
     masterGain = audioCtx.createGain();
-    masterGain.gain.value = masterVolume;
+    masterGain.gain.value = 0;
+    masterGain.gain.setTargetAtTime(masterVolume, audioCtx.currentTime, 0.06);
     masterGain.connect(audioCtx.destination);
   }
-  if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (audioCtx.state !== 'running') {
+    if (!resumeAudioPromise) {
+      resumeAudioPromise = audioCtx.resume().finally(() => { resumeAudioPromise = null; });
+    }
+    try {
+      await resumeAudioPromise;
+    } catch (error) {
+      console.error('Unable to resume audio playback:', error);
+      showToast('音声を開始できませんでした。もう一度タップしてください');
+      return false;
+    }
+  }
+  if (audioCtx.state !== 'running') {
+    showToast('音声を再生できません。画面をタップしてもう一度お試しください');
+    return false;
+  }
   return true;
 }
 
-function tone(freq, length = 0.06, type = 'sine', volume = 0.04) {
-  if (!seEnabled || !initAudio()) return;
+function tone(freq, length = 0.1, type = 'sine', volume = 0.12) {
+  if (!seEnabled || !audioCtx || audioCtx.state !== 'running') return;
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
   osc.type = type;
   osc.frequency.value = freq;
-  gain.gain.setValueAtTime(Math.max(volume, 0.0001), audioCtx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + length);
+  const now = audioCtx.currentTime;
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(volume, now + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + length);
   osc.connect(gain); gain.connect(masterGain);
-  osc.start(); osc.stop(audioCtx.currentTime + length);
+  osc.start(now); osc.stop(now + length + 0.01);
 }
 
 function playScheduledTone(freq, time, length, volume, type = 'sine') {
@@ -124,7 +150,7 @@ function playScheduledTone(freq, time, length, volume, type = 'sine') {
   osc.type = type;
   osc.frequency.setValueAtTime(freq, time);
   gain.gain.setValueAtTime(0.0001, time);
-  gain.gain.exponentialRampToValueAtTime(Math.max(volume, 0.0002), time + 0.025);
+  gain.gain.linearRampToValueAtTime(volume, time + 0.018);
   gain.gain.exponentialRampToValueAtTime(0.0001, time + length);
   osc.connect(gain);
   gain.connect(masterGain);
@@ -150,23 +176,27 @@ function scheduleMusic() {
     const bar = Math.floor(step / 8) % chordRoots.length;
     if (step % 8 === 0) {
       chordTones[bar].forEach((freq, index) => {
-        playScheduledTone(freq, nextMusicTime, beat * 3.7, index === 0 ? 0.012 : 0.008, 'sine');
+        playScheduledTone(freq, nextMusicTime, beat * 3.7, index === 0 ? 0.065 : 0.045, 'sine');
       });
     }
     if (step % 2 === 0) {
-      playScheduledTone(chordRoots[bar] / 2, nextMusicTime, beat * 0.8, 0.045, 'triangle');
+      playScheduledTone(chordRoots[bar] / 2, nextMusicTime, beat * 0.8, 0.2, 'triangle');
     }
     if (step % 4 === 2 || step % 8 === 6) {
       const pitch = melody[Math.floor(step / 2) % melody.length];
-      playScheduledTone(pitch, nextMusicTime, beat * 0.42, 0.018, 'triangle');
+      playScheduledTone(pitch, nextMusicTime, beat * 0.42, 0.12, 'triangle');
+    }
+    if (step % 4 === 0) {
+      playScheduledTone(900, nextMusicTime, 0.035, 0.045, 'square');
     }
     musicStep++;
     nextMusicTime += stepDuration;
   }
 }
 
-function startMusic() {
-  if (!initAudio()) return;
+async function startMusic() {
+  if (!await initAudio()) return;
+  if (!running || !bgmEnabled) return;
   stopMusic();
   musicStep = 0;
   nextMusicTime = audioCtx.currentTime + 0.05;
@@ -222,6 +252,7 @@ function loop(now) {
 
 function hitLane(lane) {
   if (!running) return;
+  tone(300 + lane * 70, 0.045, 'triangle', 0.055);
   const elapsed = performance.now() - startTime;
   let hitNote = null;
   let smallest = Infinity;
@@ -248,7 +279,7 @@ function hitLane(lane) {
     scoreEl.textContent = String(score).padStart(6, '0');
     comboEl.innerHTML = `${combo} <small>COMBO</small>`;
     burst(lane, perfect ? '#53e7ff' : '#ffd96a');
-    tone(perfect ? 520 + lane * 55 : 260 + lane * 45, 0.07, 'triangle', 0.035);
+    tone(perfect ? 660 + lane * 70 : 440 + lane * 50, 0.11, 'sine', 0.14);
   } else {
     combo = 0;
     comboEl.innerHTML = '0 <small>COMBO</small>';
@@ -291,7 +322,9 @@ function endGame() {
   document.getElementById('resultScore').textContent = score.toLocaleString();
   document.getElementById('maxCombo').textContent = maxCombo;
   result.classList.add('show');
-  tone(659.25, 0.45, 'sine', 0.045);
+  [523.25, 659.25, 783.99].forEach((frequency, index) => {
+    setTimeout(() => tone(frequency, 0.36, 'sine', 0.14), index * 110);
+  });
 }
 
 function showToast(message) {
@@ -415,7 +448,7 @@ function renderMenu() {
   sectionScreen.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => renderPage(button.dataset.open)));
 }
 
-playButton.addEventListener('click', () => { initAudio(); startGame(); });
+playButton.addEventListener('click', startGame);
 document.getElementById('retryButton').addEventListener('click', startGame);
 document.getElementById('homeButton').addEventListener('click', () => { result.classList.remove('show'); showScreen('home'); });
 backButton.addEventListener('click', () => {
@@ -428,9 +461,15 @@ backButton.addEventListener('click', () => {
   showScreen('home');
 });
 document.getElementById('soundButton').addEventListener('click', () => {
-  seEnabled = !seEnabled;
-  document.getElementById('soundButton').textContent = seEnabled ? '♪' : '×';
-  document.getElementById('soundButton').setAttribute('aria-label', seEnabled ? '効果音をオフにする' : '効果音をオンにする');
+  const enabled = !(bgmEnabled && seEnabled);
+  bgmEnabled = enabled;
+  seEnabled = enabled;
+  if (running) {
+    if (enabled) startMusic();
+    else stopMusic();
+  }
+  document.getElementById('soundButton').textContent = enabled ? '♪' : '×';
+  document.getElementById('soundButton').setAttribute('aria-label', enabled ? 'サウンドをオフにする' : 'サウンドをオンにする');
 });
 navItems.forEach(item => item.addEventListener('click', () => {
   if (running) return;
